@@ -2,9 +2,9 @@
 <html lang="ja"><head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>clickiPad · 2視点打点</title>
-  <link rel="stylesheet" href="styles.css?v=20261120-spline">
+  <link rel="stylesheet" href="styles.css?v=20261127-controls">
   <script defer src="stereo.js?v=20261120-spline"></script><script defer src="media.js?v=20261118-media-errors"></script>
-  <script defer src="plots.js?v=20261120-spline"></script><script defer src="app.js?v=20261120-spline"></script>
+  <script defer src="plots.js?v=20261120-spline"></script><script defer src="app.js?v=20261127-controls"></script>
 </head><body>
 <div id="videoPool" aria-hidden="true"></div>
 <main id="workspace">
@@ -15,7 +15,7 @@
       <button id="save" class="primary">保存</button><button id="settings">設定</button></div>
   </header>
   <section class="stage" aria-label="動画とフレーム操作">
-    <nav class="side-controls" aria-label="フレーム送りとカメラ切替">
+    <nav class="side-controls" aria-label="フレーム送り・カメラ切替・微調整・対象ID切替">
       <div class="rail-group" role="group" aria-label="フレーム送り">
         <button id="prev" aria-label="前のフレーム"><span aria-hidden="true">◀</span><small>前へ</small></button>
         <button id="next" aria-label="次のフレーム"><span aria-hidden="true">▶</span><small>次へ</small></button>
@@ -23,6 +23,11 @@
       <div class="rail-group" role="group" aria-label="カメラ切替">
         <button id="camera0" aria-label="Camera 1を表示" aria-pressed="true"><small>Camera</small><span>1</span></button>
         <button id="camera1" aria-label="Camera 2を表示" aria-pressed="false"><small>Camera</small><span>2</span></button>
+      </div>
+      <div class="rail-group nudge-controls" role="group" aria-labelledby="activeLabel">
+        <small id="activeLabel">C1 微調整</small>
+        <button data-dx="-1" data-dy="0" aria-label="左へ微調整">←</button><button data-dx="1" data-dy="0" aria-label="右へ微調整">→</button>
+        <button data-dx="0" data-dy="-1" aria-label="上へ微調整">↑</button><button data-dx="0" data-dy="1" aria-label="下へ微調整">↓</button>
       </div>
       <div class="rail-group id-controls" role="group" aria-label="対象ID切替">
         <small id="railId">対象 1</small>
@@ -43,10 +48,8 @@
     </div>
   </section>
   <div class="editbar">
-    <div class="group"><b id="activeLabel">C1 微調整</b>
+    <div class="group"><label for="nudgeStep">微調整量</label>
       <select id="nudgeStep" aria-label="微調整量"><option>0.1</option><option selected>0.25</option><option>0.5</option><option>1</option></select><span>px</span>
-      <button data-dx="-1" data-dy="0" aria-label="左へ微調整">←</button><button data-dx="1" data-dy="0" aria-label="右へ微調整">→</button>
-      <button data-dx="0" data-dy="-1" aria-label="上へ微調整">↑</button><button data-dx="0" data-dy="1" aria-label="下へ微調整">↓</button>
       <button id="deletePoint">削除</button></div>
     <div class="group metrics"><span>Z <output id="z">—</output></span><span>距離 <output id="dist">—</output></span></div>
   </div>

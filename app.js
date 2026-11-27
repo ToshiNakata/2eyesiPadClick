@@ -6,6 +6,7 @@
   const int = (n, defaultValue, min = 0) => Number.isSafeInteger(n) && n >= min ? n : defaultValue;
   const number = (n, fallback) => Number.isFinite(n) ? n : fallback;
   const imageView = () => ({scale: 1, panX: 0, panY: 0});
+  const maxImageScale = 24;
   const profile = ([width, height] = []) =>
       ({width: width ?? 1248, height: height ?? 1024, mode: "identity", sx: 1, sy: 1, ox: 0, oy: 0});
   const s = {
@@ -416,7 +417,7 @@
   }
   function navigateImage(c, a, b, factor) {
     const anchor = world(c, a), v = s.views[c];
-    v.scale = clamp(v.scale * factor, 0.3, 12);
+    v.scale = clamp(v.scale * factor, 0.3, maxImageScale);
     const t = transform(c);
     v.panX += b[0] - t.ox - anchor[0] * t.scale;
     v.panY += b[1] - t.oy - anchor[1] * t.scale;
@@ -877,7 +878,7 @@
       const v = d.images?.[i] || {};
       return {
         ...v,
-        scale: clamp(number(v.scale, 1), 0.3, 12),
+        scale: clamp(number(v.scale, 1), 0.3, maxImageScale),
         panX: number(v.panX, 0),
         panY: number(v.panY, 0)
       };

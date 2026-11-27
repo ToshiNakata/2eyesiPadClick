@@ -95,7 +95,7 @@ button.primary:hover:not(:disabled),button[aria-pressed=true]:hover {
 
 .stage {
   display: grid;
-  grid-template-columns: 76px minmax(0,1fr);
+  grid-template-columns: 92px minmax(0,1fr);
   grid-template-rows: minmax(0,1fr) auto;
   gap: 7px;
   min-height: 0;
@@ -139,17 +139,17 @@ button.primary:hover:not(:disabled),button[aria-pressed=true]:hover {
   font-size: 13px;
 }
 
-.id-controls {
+.id-controls,.nudge-controls {
   grid-template-columns: 1fr 1fr;
   gap: 4px;
 }
 
-.id-controls small {
+.id-controls small,.nudge-controls small {
   grid-column: 1 / -1;
   text-align: center;
 }
 
-.id-controls button {
+.id-controls button,.nudge-controls button {
   min-height: 44px;
   padding: 2px;
   font-size: 22px;
@@ -362,8 +362,7 @@ h3 {
   transform: rotate(45deg);
 }
 
-.editbar button[data-dx] {
-  min-width: 36px;
+.nudge-controls button {
   font-weight: 650;
 }
 
