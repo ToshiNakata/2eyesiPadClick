@@ -33,6 +33,7 @@
     split: 60,
     otherNames: false,
     epipolar: false,
+    penStabilization: true,
     interpolationIds: [],
     calib: null,
     calibName: "",
@@ -117,6 +118,7 @@
     return !count() ? "2本の動画を開いてください" : geometryError || result(s.id, s.frame)?.reason || "";
   }
   function configure(resetView = false) {
+    finishDrag(true);
     epipolarCache = null;
     xyzCache = [];
     splineCache = [];
@@ -193,6 +195,7 @@
     changed();
   }
   function resizeIds(n) {
+    finishDrag(true);
     for (let i = 0; i < 2; i++)
       for (const a of [s.x, s.y]) {
         while (a[i].length < n) a[i].push(Array(count()).fill(null));
@@ -210,6 +213,7 @@
   }
   function selectId(id) {
     if (s.id !== id) {
+      finishDrag(true);
       s.id = id;
       s.axes = [];
     }
@@ -416,6 +420,7 @@
     return [(x - t.ox) / t.scale, (y - t.oy) / t.scale];
   }
   function navigateImage(c, a, b, factor) {
+    finishDrag(true);
     const anchor = world(c, a), v = s.views[c];
     v.scale = clamp(v.scale * factor, 0.3, maxImageScale);
     const t = transform(c);
@@ -503,7 +508,7 @@
         if (!p) return;
         const [x, y] = loc(p), labelY = y + (ghost ? 16 : -6);
         CanvasTools.marker(ctx, x, y, target || ref ? 4 : 2.5, color, ref);
-        if (target) {
+        if (target && !(drag?.c === c && drag.pen)) {
           ctx.beginPath();
           ctx.arc(x, y, 8, 0, 2 * Math.PI);
           ctx.strokeStyle = "#fff";
@@ -521,6 +526,20 @@
           mark(i);
       });
       mark(s.id);
+      const candidate = drag?.c === c ? drag.pen?.candidate : null;
+      if (candidate) {
+        const [x, y] = loc(candidate.point);
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(x, y, PenInput.defaults.ringRadiusPx, 0, 2 * Math.PI);
+        ctx.strokeStyle = "#173b43";
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+        ctx.strokeStyle = "#74e5ff";
+        ctx.lineWidth = 1.25;
+        ctx.stroke();
+        ctx.restore();
+      }
       const actual = observation(c, s.id, s.frame), p = actual || projected(c, s.id, s.frame);
       cam.pixel.textContent = p ? p.map(v => v.toFixed(2)).join(", ") + " px" +
           (actual ? "" : "（補間・再投影）") : "";
@@ -569,15 +588,37 @@
     drawImages();
     queueBackup();
   }
-  function finishDrag(commit, advance = false) {
+  function imageSignature(c) {
+    const t = transform(c), r = cameras[c].canvas.getBoundingClientRect();
+    return [t.scale, t.ox, t.oy, r.left, r.top, r.width, r.height];
+  }
+  function penContextValid(d) {
+    return drag === d && s.active === d.c && s.id === d.id && s.frame === d.f && s.ready &&
+        imageSignature(d.c).every((v, i) => v === d.imageSignature[i]);
+  }
+  function pollPen(d) {
+    if (drag !== d) return; // The operation object is the token, not just a reusable pointerId.
+    if (!penContextValid(d)) { finishDrag(true); return; }
+    const before = d.pen.candidate;
+    d.pen.tick(performance.now());
+    if (before !== d.pen.candidate) schedule();
+    d.penTimer = setTimeout(() => pollPen(d), PenInput.defaults.pollMs);
+  }
+  function finishDrag(commit, advance = false, finalPoint) {
     if (!drag)
       return;
     const d = drag;
     drag = null;
     clearTimeout(d.timer);
+    clearTimeout(d.penTimer);
+    d.pen?.cancel();
+    const canvas = cameras[d.c].canvas;
+    if (canvas.hasPointerCapture(d.pointer)) canvas.releasePointerCapture(d.pointer);
+    if (commit && finalPoint) writePoint(d.c, d.id, d.f, finalPoint);
     const after = observation(d.c, d.id, d.f);
     if (!commit) {
       writePoint(d.c, d.id, d.f, d.before);
+      queueBackup();
       return;
     }
     const edited = record(d.c, d.id, d.f, d.before, after);
@@ -587,6 +628,7 @@
       if (s.advance === "id")
         selectId(Math.min(s.id + 1, s.names.length - 1));
     }
+    queueBackup();
     schedule();
   }
   function bindCamera(c) {
@@ -607,12 +649,14 @@
       $("file" + c).click();
     };
     panel.querySelector(".home").onclick = () => {
+      finishDrag(true);
       activate(c);
       s.views[c] = imageView();
       schedule();
       changed();
     };
     panel.querySelector(".center").onclick = () => {
+      finishDrag(true);
       activate(c);
       if (!count())
         return;
@@ -671,7 +715,12 @@
       drag = d;
       if (!hit)
         writePoint(c, d.id, d.f, p);
-      else
+      if (s.penStabilization && e.pointerType === "pen") {
+        d.imageSignature = imageSignature(c);
+        d.pen = PenInput.create(performance.now(), screen, observation(c, d.id, d.f));
+        pollPen(d);
+        schedule();
+      } else if (hit)
         d.timer = setTimeout(() => {
           if (drag === d) {
             d.deleted = true;
@@ -683,20 +732,29 @@
       const d = drag;
       if (!d || d.c !== c || d.pointer !== e.pointerId || d.deleted)
         return;
+      if (d.pen && !penContextValid(d)) { finishDrag(true); return; }
       const screen = CanvasTools.pos(canvas, e);
-      if (!d.moved && Math.hypot(screen[0] - d.start[0], screen[1] - d.start[1]) < 2)
+      if (!d.pen && !d.moved && Math.hypot(screen[0] - d.start[0], screen[1] - d.start[1]) < 2)
         return;
       clearTimeout(d.timer);
       d.moved = true;
       const p = world(c, screen), v = s.videos[c];
-      writePoint(
-          c, d.id, d.f, [clamp(p[0] + d.offset[0], 0, v.width), clamp(p[1] + d.offset[1], 0, v.height)]);
+      const point = [clamp(p[0] + d.offset[0], 0, v.width), clamp(p[1] + d.offset[1], 0, v.height)];
+      writePoint(c, d.id, d.f, point);
+      d.pen?.move(performance.now(), screen, point);
     }
     canvas.addEventListener("pointermove", move);
     canvas.addEventListener("pointerup", e => {
       if (drag?.c === c && drag.pointer === e.pointerId) {
-        move(e);
-        finishDrag(true, true);
+        const d = drag;
+        if (d.pen) {
+          if (!penContextValid(d)) { finishDrag(true); return; }
+          const final = d.pen.release(performance.now(), CanvasTools.pos(canvas, e));
+          finishDrag(true, true, final);
+        } else {
+          move(e);
+          finishDrag(true, true);
+        }
       }
     });
     for (const type of ["pointercancel", "lostpointercapture"])
@@ -764,6 +822,7 @@
         split: s.split,
         otherNames: s.otherNames,
         epipolar: s.epipolar,
+        penStabilization: s.penStabilization,
         nudge: s.step
       }
     };
@@ -905,6 +964,7 @@
     s.split = clamp(number(d.split, 60), 35, 75);
     s.otherNames = d.otherNames === true;
     s.epipolar = d.epipolar === true;
+    s.penStabilization = d.penStabilization !== false;
     s.step = [0.1, 0.25, 0.5, 1].includes(d.nudge) ? d.nudge : 0.25;
   }
   function importData(raw, recovery = false) {
@@ -1136,6 +1196,7 @@
       $(key).value = value;
     $("otherNames").checked = s.otherNames;
     $("epipolar").checked = s.epipolar;
+    $("penStabilization").checked = s.penStabilization;
     $("interpolationIds").value = s.interpolationIds.map(id => id + 1).join(",");
     $("interpolationIds").setCustomValidity("");
     $("interpolationError").textContent = "";
@@ -1425,6 +1486,11 @@
       s.epipolar = e.target.checked;
       changed();
     };
+    $("penStabilization").onchange = e => {
+      finishDrag(true);
+      s.penStabilization = e.target.checked;
+      changed();
+    };
     $("interpolationIds").onchange = e => {
       const input = e.target, text = input.value.normalize("NFKC").trim();
       const parts = text ? text.split(/[,、\s]+/) : [];
@@ -1502,7 +1568,10 @@
         changePoint(0, 0, true);
       }
     });
-    const resize = new ResizeObserver(schedule);
+    const resize = new ResizeObserver(() => {
+      if (drag?.pen && !penContextValid(drag)) finishDrag(true);
+      schedule();
+    });
     document.querySelectorAll(".viewport").forEach(el => resize.observe(el));
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "hidden") {

@@ -4,7 +4,7 @@
   <title>clickiPad · 2視点打点</title>
   <link rel="stylesheet" href="styles.css?v=20261127-controls">
   <script defer src="stereo.js?v=20261120-spline"></script><script defer src="media.js?v=20261118-media-errors"></script>
-  <script defer src="plots.js?v=20261120-spline"></script><script defer src="app.js?v=20261127-controls"></script>
+  <script defer src="plots.js?v=20261120-spline"></script><script defer src="pen-input.js?v=20261128-dwell"></script><script defer src="app.js?v=20261128-dwell"></script>
 </head><body>
 <div id="videoPool" aria-hidden="true"></div>
 <main id="workspace">
@@ -96,6 +96,8 @@
     <small id="interpolationError" role="alert"></small>
   </section>
   <section><h3>打点とフレーム送り</h3><div class="fields">
+    <label><input type="checkbox" id="penStabilization" checked> Pencilの離筆ずれを抑える</label>
+    <small>短く止めると水色の輪が保存候補を示します。位置を直したら、輪がその位置に移ってから離してください。有効時のPencil操作では長押し削除を行いません。</small>
     <label>ID数 <input type="number" id="idCount" min="1" value="10"></label><label>選択中のID名 <input id="pointName" type="text" placeholder="未設定"></label>
     <label>新規打点後 <select id="advance"><option value="none">自動送りなし</option><option value="frame">フレーム送り</option><option value="id">ID送り</option></select></label>
     <label>フレーム移動幅 <input type="number" min="1" id="frameStep" value="1"></label>
