@@ -32,6 +32,7 @@
     axes: [],
     split: 60,
     otherNames: false,
+    trajectory3d: true,
     epipolar: false,
     penStabilization: true,
     interpolationIds: [],
@@ -821,6 +822,7 @@
         radius: s.radius,
         split: s.split,
         otherNames: s.otherNames,
+        trajectory3d: s.trajectory3d,
         epipolar: s.epipolar,
         penStabilization: s.penStabilization,
         nudge: s.step
@@ -963,6 +965,7 @@
     s.radius = int(d.radius, 20, 1);
     s.split = clamp(number(d.split, 60), 35, 75);
     s.otherNames = d.otherNames === true;
+    s.trajectory3d = d.trajectory3d !== false;
     s.epipolar = d.epipolar === true;
     s.penStabilization = d.penStabilization !== false;
     s.step = [0.1, 0.25, 0.5, 1].includes(d.nudge) ? d.nudge : 0.25;
@@ -1195,6 +1198,7 @@
          }))
       $(key).value = value;
     $("otherNames").checked = s.otherNames;
+    $("trajectory3d").checked = s.trajectory3d;
     $("epipolar").checked = s.epipolar;
     $("penStabilization").checked = s.penStabilization;
     $("interpolationIds").value = s.interpolationIds.map(id => id + 1).join(",");
@@ -1480,6 +1484,10 @@
     $("gammaReset").onclick = () => setGamma(1);
     $("otherNames").onchange = e => {
       s.otherNames = e.target.checked;
+      changed();
+    };
+    $("trajectory3d").onchange = e => {
+      s.trajectory3d = e.target.checked;
       changed();
     };
     $("epipolar").onchange = e => {

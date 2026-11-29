@@ -136,7 +136,7 @@ function createPlots(s, api) {
     if (!api.enabled())
       return;
     const [lo, hi] = range();
-    for (let i = lo; i <= hi; i++) {
+    for (let i = lo; s.trajectory3d && i <= hi; i++) {
       const p = api.xyz(s.id, i);
       if (p)
         visit(p);
@@ -193,7 +193,7 @@ function createPlots(s, api) {
     });
     let prev = null, any = false;
     const [lo, hi] = range(), f = s.frame, ref = s.refs[s.id];
-    for (let i = lo; api.enabled() && i <= hi; i++) {
+    for (let i = lo; s.trajectory3d && api.enabled() && i <= hi; i++) {
       const xyz = api.xyz(s.id, i);
       if (!xyz) {
         prev = null;
